@@ -49,7 +49,32 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-build.log
+
+      - name: Emit Gradle errors on failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### Gradle Build Failure (tail)"
+            echo '```text'
+            tail -n 120 /tmp/gradle-build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^(e: |FAILURE:|> Task .* FAILED|\* What went wrong:|Caused by:|Execution failed|Could not )" /tmp/gradle-build.log | head -n 40 | while IFS= read -r line; do
+            echo "::error::$line"
+          done
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: /tmp/gradle-build.log
+          if-no-files-found: ignore
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
