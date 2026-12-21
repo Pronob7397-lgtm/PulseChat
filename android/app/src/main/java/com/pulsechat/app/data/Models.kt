@@ -58,7 +58,7 @@ sealed interface WsEvent {
 // Internal request / response envelopes for PulseChat REST API
 
 @Serializable
-internal data class HealthResponse(
+data class HealthResponse(
     val status: String = "",
     val version: String = "",
     @SerialName("users_count") val usersCount: Int = 0
